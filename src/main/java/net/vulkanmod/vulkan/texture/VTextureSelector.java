@@ -130,10 +130,21 @@ public abstract class VTextureSelector {
     }
 
     public static void uploadSubTexture(int mipLevel, int width, int height, int xOffset, int yOffset, int unpackSkipRows, int unpackSkipPixels, int unpackRowLength, ByteBuffer buffer) {
+        if (!TextureUnitLimits.isValid(activeTexture)) {
+            if (missingTextureWarnings.add(activeTexture)) {
+                Initializer.LOGGER.warn("Skipping sub-texture upload: active texture unit {} is out of range [0, {}]", activeTexture, SIZE - 1);
+            }
+            return;
+        }
+
         VulkanImage texture = boundTextures[activeTexture];
 
-        if(texture == null)
-            throw new NullPointerException("Texture is null at index: " + activeTexture);
+        if (texture == null) {
+            if (missingTextureWarnings.add(activeTexture)) {
+                Initializer.LOGGER.warn("Skipping sub-texture upload: no texture bound at unit {}", activeTexture);
+            }
+            return;
+        }
 
         texture.uploadSubTextureAsync(mipLevel, width, height, xOffset, yOffset, unpackSkipRows, unpackSkipPixels, unpackRowLength, buffer);
     }
